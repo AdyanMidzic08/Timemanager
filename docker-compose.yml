@@ -8,6 +8,7 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://issuetime:issuetime@db:5432/issuetime?sslmode=disable
+      TZ: ${TZ:-Europe/Vienna}
     depends_on:
       db:
         condition: service_healthy

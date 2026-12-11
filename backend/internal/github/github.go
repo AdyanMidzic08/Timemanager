@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -221,6 +222,15 @@ func (c *Client) raw(ctx context.Context, method, path string, body io.Reader) (
 			Message string `json:"message"`
 		}
 		json.Unmarshal(b, &msg)
+		if res.Header.Get("X-RateLimit-Remaining") == "0" {
+			msg.Message = "Rate-Limit erreicht"
+			if reset, err := strconv.ParseInt(res.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
+				msg.Message += ", wieder frei um " + time.Unix(reset, 0).Format("15:04")
+			}
+			if c.token == "" {
+				msg.Message += ". Mit GITHUB_TOKEN in .env gilt ein Limit von 5000/h statt 60/h."
+			}
+		}
 		return nil, &Error{Status: res.StatusCode, Message: msg.Message}
 	}
 	return b, nil

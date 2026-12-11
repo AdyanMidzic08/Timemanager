@@ -172,7 +172,7 @@ func (t *table) wrap(text string, width float64) []string {
 		// A single word wider than the cell is cut rune by rune.
 		line = ""
 		for _, r := range word {
-			if !fits(line + string(r)) && line != "" {
+			if !fits(line+string(r)) && line != "" {
 				out = append(out, line)
 				line = ""
 			}

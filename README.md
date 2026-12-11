@@ -1,118 +1,121 @@
 # issuetime
 
-Zeiterfassung für GitHub-Issues. Du gibst deinen GitHub-Usernamen ein, wählst ein Repo,
-startest und stoppst pro Issue einen Timer, und am Ende schreibt die App einen Zeitnachweis
-als `docs/zeitnachweis.md` direkt in das Repo. Derselbe Nachweis ist auch als PDF herunterladbar.
+Time tracking for GitHub issues. Enter your GitHub username, pick a repo, start and stop a
+timer per issue, and at the end the app writes a time report as `docs/zeitnachweis.md`
+straight into the repo. The same report can also be downloaded as a PDF.
 
-![Übersicht mit Zeit pro Issue, pro Tag und allen Sessions](docs/screenshot.png)
+![Overview with time per issue, per day and all sessions](docs/screenshot.png)
 
-## Funktionen
+## Features
 
-- Repos eines Users mit Beschreibung und Anzahl offener Issues (private Repos, wenn der Token dir gehört)
-- Issues mit Labels, Assignee, Filter offen/geschlossen/alle
-- Start/Stopp pro Issue. Es läuft immer nur **ein** Timer: Startest du ein anderes Issue, wird der laufende gestoppt
-- Laufender Timer immer oben sichtbar, mit Notizfeld. Er überlebt einen Reload, weil die Startzeit in Postgres liegt
-- Übersicht pro Repo: Gesamtzeit, Zeit pro Issue, Zeit pro Tag (Sessions über Mitternacht werden aufgeteilt)
-- Sessions nachträglich korrigieren oder löschen
-- Export: Markdown-Commit über die GitHub Contents API (`docs: update time report`) und PDF-Download
+- A user's repos with description and number of open issues (private repos too if the token is yours); forks are marked
+- Filter your repo list, or search all of GitHub for repos
+- Issues and pull requests with labels, assignee and an open/closed/all filter
+- Start/stop per issue. Only **one** timer runs at a time: starting another issue stops the running one
+- The running timer is always visible at the top, with a note field. It survives a reload because the start time is stored in Postgres
+- Overview per repo: total time, time per issue, time per day (sessions crossing midnight are split)
+- Correct or delete sessions afterwards
+- Export: Markdown commit via the GitHub Contents API (`docs: update time report`) and PDF download
 
 ## Setup
 
-### 1. GitHub-Token anlegen
+### 1. Create a GitHub token
 
-Öffentliche Repos und Issues lassen sich auch ohne Token lesen, aber dann gilt ein Limit von 60 Anfragen pro Stunde.
-Für private Repos und für den Commit brauchst du einen **Fine-grained Personal Access Token**:
+Public repos and issues can be read without a token, but then GitHub allows only 60 requests per hour.
+For private repos and for the commit you need a **fine-grained personal access token**:
 
 1. <https://github.com/settings/personal-access-tokens/new>
-2. *Repository access*: die Repos, für die du Zeit erfassen willst (oder *All repositories*)
+2. *Repository access*: the repos you want to track time for (or *All repositories*)
 3. *Permissions → Repository permissions*:
    - **Contents**: Read and write
    - **Issues**: Read-only
-   - (Metadata: Read-only wird automatisch gesetzt)
-4. Token erzeugen und kopieren
+   - (Metadata: Read-only is set automatically)
+4. Generate the token and copy it
 
-### 2. `.env` anlegen
+### 2. Create `.env`
 
 ```bash
 cp .env.example .env
-# GITHUB_TOKEN=github_pat_... eintragen
+# set GITHUB_TOKEN=github_pat_...
 ```
 
-`.env` steht in `.gitignore` und `.dockerignore`. Der Token bleibt im Backend und erreicht nie den Browser.
+`.env` is listed in `.gitignore` and `.dockerignore`. The token stays in the backend and never reaches the browser.
 
-| Variable | Standard | Bedeutung |
+| Variable | Default | Meaning |
 |---|---|---|
-| `GITHUB_TOKEN` | leer | Fine-grained PAT (siehe oben) |
-| `TZ` | `Europe/Vienna` | Zeitzone für Tagessummen und den Nachweis |
-| `REPORT_PATH` | `docs/zeitnachweis.md` | Standardpfad des Nachweises (im UI änderbar) |
+| `GITHUB_TOKEN` | empty | Fine-grained PAT (see above) |
+| `TZ` | `Europe/Vienna` | Time zone for daily totals and the report |
+| `REPORT_PATH` | `docs/zeitnachweis.md` | Default path of the report (can be changed in the UI) |
 
-### 3. Starten
+### 3. Run
 
 ```bash
 docker compose up --build
 ```
 
-Danach läuft die App auf <http://localhost:8080>. Die Zeiten liegen im Docker-Volume `dbdata` und
-bleiben bei `docker compose down` erhalten. Erst `docker compose down -v` löscht sie.
+The app then runs at <http://localhost:8080>. The tracked times live in the Docker volume `dbdata`
+and survive `docker compose down`. Only `docker compose down -v` deletes them.
 
-## Architektur
+## Architecture
 
 ```
 Browser (Vue 3 + TS + Tailwind)
    │  fetch /api/...
    ▼
-Go-Server (net/http, :8080) ── liefert auch die gebauten Frontend-Dateien aus
+Go server (net/http, :8080) ── also serves the built frontend files
    │                │
-   │ pgx            │ HTTPS + Token, GET-Antworten 60 s gecacht
+   │ pgx            │ HTTPS + token, GET responses cached for 60 s
    ▼                ▼
 PostgreSQL       GitHub REST API
 ```
 
 ```
 backend/
-  main.go               Konfiguration, Routen
-  handlers.go           Repos/Issues, Fehler → HTTP-Status
-  timer.go              Timer starten/stoppen, Sessions bearbeiten
-  export.go             Statistik, Markdown-Commit, PDF
-  internal/github/      REST-Client mit Cache und Contents-API
-  internal/store/       Postgres-Zugriff, eingebettete SQL-Migrationen
-  internal/report/      Zeitberechnung, Markdown- und PDF-Erzeugung (+ Tests)
+  main.go               configuration, routes
+  handlers.go           repos/issues/search, errors → HTTP status
+  timer.go              start/stop the timer, edit sessions
+  export.go             stats, Markdown commit, PDF
+  internal/github/      REST client with cache and Contents API
+  internal/store/       Postgres access, embedded SQL migrations
+  internal/report/      time calculation, Markdown and PDF generation (+ tests)
 frontend/src/
-  views/                User → Repos → Issues → Übersicht
-  components/TimerBar   laufender Timer
-Dockerfile              Node baut das Frontend → Go baut das Binary → Alpine-Image (~35 MB)
+  views/                user → repos → issues → overview
+  components/TimerBar   running timer
+Dockerfile              Node builds the frontend → Go builds the binary → Alpine image (~35 MB)
 ```
 
-**Datenbank** (`backend/internal/store/migrations/001_init.sql`): `users`, `repos`, `time_entries`
-(`issue_number`, `started_at`, `ended_at`, `note`). Ein laufender Timer ist ein Eintrag mit
-`ended_at IS NULL`. Ein partieller Unique-Index sorgt dafür, dass es davon höchstens einen gibt.
+**Database** (`backend/internal/store/migrations/001_init.sql`): `users`, `repos`, `time_entries`
+(`issue_number`, `started_at`, `ended_at`, `note`). A running timer is an entry with
+`ended_at IS NULL`. A partial unique index makes sure there is at most one of them.
 
 **API**
 
-| Methode | Pfad | |
+| Method | Path | |
 |---|---|---|
-| GET | `/api/users/{user}/repos` | Repos |
-| GET | `/api/repos/{owner}/{repo}/issues?state=open\|closed\|all` | Issues (ohne Pull Requests) |
-| GET | `/api/timer` | laufender Timer oder `null` |
+| GET | `/api/users/{user}/repos` | repos |
+| GET | `/api/search/repos?q=...` | search all of GitHub (first 50 hits) |
+| GET | `/api/repos/{owner}/{repo}/issues?state=open\|closed\|all` | issues and pull requests |
+| GET | `/api/timer` | running timer or `null` |
 | POST | `/api/timer/start` | `{owner, repo, issue_number, issue_title}` |
 | POST | `/api/timer/stop` | `{note}` |
-| GET | `/api/repos/{owner}/{repo}/entries` | alle Sessions |
-| PATCH / DELETE | `/api/entries/{id}` | Session korrigieren / löschen |
-| GET | `/api/repos/{owner}/{repo}/stats` | Summen pro Issue und Tag |
-| POST | `/api/repos/{owner}/{repo}/report` | `{path?}`: Nachweis committen |
+| GET | `/api/repos/{owner}/{repo}/entries` | all sessions |
+| PATCH / DELETE | `/api/entries/{id}` | correct / delete a session |
+| GET | `/api/repos/{owner}/{repo}/stats` | totals per issue and day |
+| POST | `/api/repos/{owner}/{repo}/report` | `{path?}`: commit the report |
 | GET | `/api/repos/{owner}/{repo}/report.pdf` | PDF |
 
-## Entwicklung
+## Development
 
 ```bash
-cd backend && go test ./...          # Tests für Zeitberechnung, Export, GitHub-Commit
-docker compose up db -d              # nur Postgres (dafür in docker-compose.yml "ports: [5432:5432]" ergänzen)
-cd frontend && npm run dev           # Vite mit Proxy auf :8080
+cd backend && go test ./...          # tests for time calculation, export, GitHub client
+docker compose up db -d              # Postgres only (add "ports: [5432:5432]" in docker-compose.yml)
+cd frontend && npm run dev           # Vite with a proxy to :8080
 ```
 
-## Grenzen
+## Limitations
 
-- Ein Token, ein Nutzer, kein Login. Die App ist für den lokalen Einsatz gedacht.
-- Committen geht nur in Repos, auf die der Token Schreibrechte hat.
-- Pro Repo werden höchstens 1000 Issues geladen.
-- Laufende Sessions erscheinen erst nach dem Stoppen in Übersicht und Nachweis.
+- One token, one user, no login. The app is meant to run locally.
+- Committing only works in repos the token has write access to.
+- At most 1000 issues are loaded per repo.
+- GitHub search returns only the first 50 hits and allows about 10 searches per minute without a token.
+- Running sessions only appear in the overview and report after they are stopped.

@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://issuetime:issuetime@db:5432/issuetime?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: issuetime
+      POSTGRES_PASSWORD: issuetime
+      POSTGRES_DB: issuetime
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U issuetime"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  dbdata:

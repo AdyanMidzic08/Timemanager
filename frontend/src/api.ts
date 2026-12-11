@@ -28,3 +28,22 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const enc = encodeURIComponent
+
+export interface Entry {
+  id: number
+  owner: string
+  repo: string
+  issue_number: number
+  issue_title: string
+  started_at: string
+  ended_at: string | null
+  note: string
+}
+
+/** Seconds → "h:mm" (or "h:mm:ss" with seconds=true). */
+export function hm(totalSeconds: number, seconds = false): string {
+  const s = Math.max(0, Math.round(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
+  return seconds ? `${h}:${m}:${String(s % 60).padStart(2, '0')}` : `${h}:${m}`
+}

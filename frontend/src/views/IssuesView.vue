@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { api, enc, type Issue } from '../api'
+import { running, startTimer, stopTimer } from '../timer'
 
 const props = defineProps<{ owner: string; repo: string }>()
 const state = ref<'open' | 'closed' | 'all'>('open')
@@ -8,6 +9,9 @@ const issues = ref<Issue[] | null>(null)
 const error = ref('')
 
 watch(state, load, { immediate: true })
+
+const isRunning = (i: Issue) =>
+  running.value?.owner === props.owner && running.value.repo === props.repo && running.value.issue_number === i.number
 
 async function load() {
   issues.value = null
@@ -45,6 +49,9 @@ async function load() {
           <span v-if="i.assignee" class="text-slate-500">→ {{ i.assignee.login }}</span>
         </div>
       </div>
+      <button v-if="isRunning(i)" class="rounded bg-red-600 px-3 py-1 text-white" @click="stopTimer('')">Stopp</button>
+      <button v-else class="rounded bg-emerald-600 px-3 py-1 text-white"
+        @click="startTimer(owner, repo, i.number, i.title)">Start</button>
     </li>
   </ul>
 </template>

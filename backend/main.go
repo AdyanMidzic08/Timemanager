@@ -10,12 +10,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"issuetime/internal/github"
+	"issuetime/internal/store"
 )
 
 // server bundles the dependencies every handler needs. Handlers are methods
 // on it, so there are no global variables.
 type server struct {
 	db         *pgxpool.Pool
+	store      *store.Store
 	gh         *github.Client
 	loc        *time.Location
 	reportPath string
@@ -30,6 +32,11 @@ func main() {
 	}
 	defer db.Close()
 
+	st := store.New(db)
+	if err := st.Migrate(context.Background()); err != nil {
+		log.Fatal(err)
+	}
+
 	loc, err := time.LoadLocation(envOr("TZ", "Europe/Vienna"))
 	if err != nil {
 		log.Fatal(err)
@@ -39,6 +46,7 @@ func main() {
 	}
 	s := &server{
 		db:         db,
+		store:      st,
 		gh:         github.New(os.Getenv("GITHUB_TOKEN")),
 		loc:        loc,
 		reportPath: envOr("REPORT_PATH", "docs/zeitnachweis.md"),
@@ -56,6 +64,12 @@ func (s *server) routes(staticDir string) http.Handler {
 	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/users/{user}/repos", s.listRepos)
 	mux.HandleFunc("GET /api/repos/{owner}/{repo}/issues", s.listIssues)
+	mux.HandleFunc("GET /api/repos/{owner}/{repo}/entries", s.listEntries)
+	mux.HandleFunc("GET /api/timer", s.getTimer)
+	mux.HandleFunc("POST /api/timer/start", s.startTimer)
+	mux.HandleFunc("POST /api/timer/stop", s.stopTimer)
+	mux.HandleFunc("PATCH /api/entries/{id}", s.updateEntry)
+	mux.HandleFunc("DELETE /api/entries/{id}", s.deleteEntry)
 	// Everything that is not /api/... is the built Vue app.
 	mux.Handle("/", http.FileServer(http.Dir(staticDir)))
 	return mux

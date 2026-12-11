@@ -6,9 +6,13 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"issuetime/internal/github"
+	"issuetime/internal/store"
 )
 
 func (s *server) health(w http.ResponseWriter, r *http.Request) {
@@ -53,7 +57,13 @@ func (e badRequest) Error() string { return string(e) }
 func writeErr(w http.ResponseWriter, err error) {
 	var ghErr *github.Error
 	var bad badRequest
+	var pgErr *pgconn.PgError
 	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "nicht gefunden"})
+	// Class 23 = integrity constraint violation, e.g. a second running timer.
+	case errors.As(err, &pgErr) && strings.HasPrefix(pgErr.Code, "23"):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Konflikt: " + pgErr.Message})
 	case errors.As(err, &ghErr):
 		writeJSON(w, ghErr.Status, map[string]string{"error": "GitHub: " + ghErr.Message})
 	case errors.As(err, &bad):

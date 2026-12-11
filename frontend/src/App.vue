@@ -3,9 +3,14 @@ import { route } from './router'
 import UserView from './views/UserView.vue'
 import ReposView from './views/ReposView.vue'
 import IssuesView from './views/IssuesView.vue'
+import TimerBar from './components/TimerBar.vue'
+import { loadTimer } from './timer'
+
+loadTimer()
 </script>
 
 <template>
+  <TimerBar />
   <main class="mx-auto max-w-4xl p-6">
     <h1 class="mb-6 text-2xl font-bold"><a href="#/">issuetime</a></h1>
     <ReposView v-if="route[0] === 'u' && route[1]" :user="route[1]" :key="route[1]" />

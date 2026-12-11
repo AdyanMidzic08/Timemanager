@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Tailwind v4 draws borders in currentColor by default; use a light grey. */
+@layer base {
+  *, ::before, ::after { border-color: var(--color-slate-200); }
+}

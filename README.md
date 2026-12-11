@@ -21,23 +21,38 @@ straight into the repo. The same report can also be downloaded as a PDF.
 
 ### 1. Create a GitHub token
 
-Public repos and issues can be read without a token, but then GitHub allows only 60 requests per hour.
-For private repos and for the commit you need a **fine-grained personal access token**:
+You should create a token before the first start. Without one the app still works for public repos,
+but GitHub then allows only 60 requests per hour (about 10 searches per minute), you cannot see your
+private repos, and the report cannot be committed.
 
-1. <https://github.com/settings/personal-access-tokens/new>
-2. *Repository access*: the repos you want to track time for (or *All repositories*)
-3. *Permissions → Repository permissions*:
-   - **Contents**: Read and write
+**Direct link: [Create a fine-grained token on GitHub](https://github.com/settings/personal-access-tokens/new)**
+(or: GitHub → your avatar → *Settings* → *Developer settings* → *Personal access tokens* → *Fine-grained tokens* → *Generate new token*)
+
+1. **Token name**: e.g. `issuetime`
+2. **Expiration**: pick a date (when it expires, create a new token and replace it in `.env`)
+3. **Repository access**: *Only select repositories* (the repos you want to track time for) or *All repositories*
+4. **Permissions → Repository permissions**:
+   - **Contents**: Read and write (needed to commit the report)
    - **Issues**: Read-only
+   - **Pull requests**: Read-only
    - (Metadata: Read-only is set automatically)
-4. Generate the token and copy it
+5. Click **Generate token** and copy it right away. GitHub shows it only once; it starts with `github_pat_`.
 
-### 2. Create `.env`
+More about tokens: [GitHub docs: Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
+
+### 2. Put the token into `.env`
 
 ```bash
 cp .env.example .env
-# set GITHUB_TOKEN=github_pat_...
 ```
+
+Open `.env` and paste the token after `GITHUB_TOKEN=`:
+
+```
+GITHUB_TOKEN=github_pat_...
+```
+
+If the app is already running, restart it with `docker compose up --build` so it picks up the token.
 
 `.env` is listed in `.gitignore` and `.dockerignore`. The token stays in the backend and never reaches the browser.
 

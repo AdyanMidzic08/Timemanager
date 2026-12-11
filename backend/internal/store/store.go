@@ -127,7 +127,7 @@ func (s *Store) Stop(ctx context.Context, note string) (*Entry, error) {
 
 // Entries lists all sessions of a repo, oldest first.
 func (s *Store) Entries(ctx context.Context, owner, repo string) ([]Entry, error) {
-	rows, err := s.db.Query(ctx, selectEntry+`WHERE r.owner = $1 AND r.name = $2 ORDER BY e.started_at`, owner, repo)
+	rows, err := s.db.Query(ctx, selectEntry+`WHERE r.owner = $1 AND r.name = $2 ORDER BY e.started_at, e.id`, owner, repo)
 	if err != nil {
 		return nil, err
 	}

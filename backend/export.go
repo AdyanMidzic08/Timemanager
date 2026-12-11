@@ -78,3 +78,23 @@ func (s *server) commitReport(w http.ResponseWriter, r *http.Request) {
 		"file_url":   "https://github.com/" + owner + "/" + repo + "/blob/HEAD/" + path,
 	})
 }
+
+var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]`)
+
+func (s *server) reportPDF(w http.ResponseWriter, r *http.Request) {
+	owner, repo := r.PathValue("owner"), r.PathValue("repo")
+	rep, err := s.buildReport(r.Context(), owner, repo)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	b, err := report.PDF(rep)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	name := unsafeName.ReplaceAllString("zeitnachweis-"+owner+"-"+repo, "_") + ".pdf"
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Write(b)
+}

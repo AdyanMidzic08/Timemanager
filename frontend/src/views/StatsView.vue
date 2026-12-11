@@ -107,6 +107,7 @@ async function remove(s: Session) {
         <button :disabled="exporting" class="rounded bg-slate-900 px-3 py-1 text-white disabled:opacity-50">
           {{ exporting ? 'Committe…' : 'Zeitnachweis ins Repo schreiben' }}
         </button>
+        <a :href="'/api' + base + '/report.pdf'" class="rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">PDF herunterladen</a>
       </form>
       <p v-if="exported" class="mt-2 text-sm text-emerald-700">
         Committet: <a :href="exported.file_url" target="_blank" class="underline">Datei ansehen</a> ·

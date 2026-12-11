@@ -111,7 +111,7 @@ func Build(owner, repo string, entries []store.Entry, issues map[int]IssueInfo, 
 		r.Days = append(r.Days, DaySum{Date: d, Seconds: s})
 	}
 	sort.Slice(r.Days, func(i, j int) bool { return r.Days[i].Date < r.Days[j].Date })
-	sort.Slice(r.Sessions, func(i, j int) bool { return r.Sessions[i].Start.Before(r.Sessions[j].Start) })
+	sort.SliceStable(r.Sessions, func(i, j int) bool { return r.Sessions[i].Start.Before(r.Sessions[j].Start) })
 	return r
 }
 

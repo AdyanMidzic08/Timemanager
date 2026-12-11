@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, enc, type Repo } from '../api'
 import { go } from '../router'
 
 const props = defineProps<{ user: string }>()
 const repos = ref<Repo[] | null>(null)
 const error = ref('')
+const q = ref('')
+const shown = computed(() => {
+  const t = q.value.trim().toLowerCase()
+  return repos.value?.filter((r) => (r.name + ' ' + (r.description ?? '')).toLowerCase().includes(t)) ?? []
+})
 
 api<Repo[]>(`/users/${enc(props.user)}/repos`)
   .then((r) => (repos.value = r))
@@ -17,8 +22,13 @@ api<Repo[]>(`/users/${enc(props.user)}/repos`)
   <p v-if="error" class="text-red-600">{{ error }}</p>
   <p v-else-if="!repos">Lade…</p>
   <p v-else-if="!repos.length">Keine Repos gefunden.</p>
+  <template v-else>
+  <label class="sr-only" for="q">Repos durchsuchen</label>
+  <input id="q" v-model="q" type="search" placeholder="Repos durchsuchen…" autofocus
+    class="mb-4 w-full rounded border border-slate-300 px-3 py-2" />
+  <p v-if="!shown.length">Kein Repo passt zu „{{ q }}“.</p>
   <ul v-else class="divide-y rounded border border-slate-200 bg-white">
-    <li v-for="r in repos" :key="r.full_name">
+    <li v-for="r in shown" :key="r.full_name">
       <button class="w-full px-4 py-3 text-left hover:bg-slate-50" @click="go('r', r.owner.login, r.name)">
         <span class="font-medium">{{ r.name }}</span>
         <span v-if="r.private" class="ml-2 rounded bg-slate-200 px-1.5 text-xs">privat</span>
@@ -27,4 +37,5 @@ api<Repo[]>(`/users/${enc(props.user)}/repos`)
       </button>
     </li>
   </ul>
+  </template>
 </template>

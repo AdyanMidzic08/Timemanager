@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { api, enc, type Repo } from '../api'
 import { go } from '../router'
 
-// Either a user's repos or a GitHub-wide search.
-const props = defineProps<{ user?: string; search?: string }>()
+// A user's repos, an organization's repos, or a GitHub-wide search.
+const props = defineProps<{ user?: string; org?: string; search?: string }>()
 const repos = ref<Repo[] | null>(null)
 const error = ref('')
 const q = ref('')
@@ -13,13 +13,26 @@ const shown = computed(() => {
   return repos.value?.filter((r) => (r.name + ' ' + (r.description ?? '')).toLowerCase().includes(t)) ?? []
 })
 
-api<Repo[]>(props.search ? `/search/repos?q=${enc(props.search)}` : `/users/${enc(props.user!)}/repos`)
+api<Repo[]>(
+  props.search ? `/search/repos?q=${enc(props.search)}`
+  : props.org ? `/orgs/${enc(props.org)}/repos`
+  : `/users/${enc(props.user!)}/repos`,
+)
   .then((r) => (repos.value = r))
   .catch((e) => (error.value = e.message))
+
+// Organizations of the token owner, shown on the user's own list.
+const orgs = ref<string[]>([])
+if (props.user) api<string[]>('/orgs').then((o) => (orgs.value = o)).catch(() => {})
 </script>
 
 <template>
-  <h2 class="mb-4 text-xl font-semibold">{{ search ? `Suche: ${search}` : `Repos von ${user}` }}</h2>
+  <h2 class="mb-4 text-xl font-semibold">{{ search ? `Suche: ${search}` : org ? `Organisation ${org}` : `Repos von ${user}` }}</h2>
+  <nav v-if="orgs.length" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+    <span class="text-slate-500">Organisationen:</span>
+    <a v-for="o in orgs" :key="o" :href="`#/o/${enc(o)}`"
+      class="rounded border border-slate-300 bg-white px-3 py-1 hover:bg-slate-100">{{ o }}</a>
+  </nav>
   <p v-if="error" class="text-red-600">{{ error }}</p>
   <p v-else-if="!repos">Lade…</p>
   <p v-else-if="!repos.length">Keine Repos gefunden.</p>

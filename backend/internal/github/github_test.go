@@ -89,3 +89,22 @@ func TestSearchRepos(t *testing.T) {
 		t.Fatalf("repos = %+v, err = %v", repos, err)
 	}
 }
+
+func TestOrgs(t *testing.T) {
+	if orgs, err := New("").Orgs(context.Background()); orgs != nil || err != nil {
+		t.Fatalf("without token: %v, %v", orgs, err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/user/orgs" {
+			t.Errorf("path = %s", r.URL.Path)
+		}
+		w.Write([]byte(`[{"login":"htl-leo-itp"},{"login":"other"}]`))
+	}))
+	defer srv.Close()
+	c := New("secret")
+	c.base = srv.URL
+	orgs, err := c.Orgs(context.Background())
+	if err != nil || len(orgs) != 2 || orgs[0] != "htl-leo-itp" {
+		t.Fatalf("orgs = %v, err = %v", orgs, err)
+	}
+}

@@ -64,6 +64,8 @@ func (s *server) routes(staticDir string) http.Handler {
 	mux.HandleFunc("GET /api/health", s.health)
 	mux.HandleFunc("GET /api/users/{user}/repos", s.listRepos)
 	mux.HandleFunc("GET /api/search/repos", s.searchRepos)
+	mux.HandleFunc("GET /api/orgs", s.listOrgs)
+	mux.HandleFunc("GET /api/orgs/{org}/repos", s.listOrgRepos)
 	mux.HandleFunc("GET /api/repos/{owner}/{repo}/issues", s.listIssues)
 	mux.HandleFunc("GET /api/repos/{owner}/{repo}/entries", s.listEntries)
 	mux.HandleFunc("GET /api/repos/{owner}/{repo}/stats", s.stats)

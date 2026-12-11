@@ -10,6 +10,7 @@ straight into the repo. The same report can also be downloaded as a PDF.
 
 - A user's repos with description and number of open issues (private repos too if the token is yours); forks are marked
 - Filter your repo list, or search all of GitHub for repos
+- Repos of your organizations (e.g. your school's ITP organization), one click away on your repo list
 - Issues and pull requests with labels, assignee and an open/closed/all filter
 - Start/stop per issue. Only **one** timer runs at a time: starting another issue stops the running one
 - The running timer is always visible at the top, with a note field. It survives a reload because the start time is stored in Postgres
@@ -46,6 +47,18 @@ cp .env.example .env
 | `GITHUB_TOKEN` | empty | Fine-grained PAT (see above) |
 | `TZ` | `Europe/Vienna` | Time zone for daily totals and the report |
 | `REPORT_PATH` | `docs/zeitnachweis.md` | Default path of the report (can be changed in the UI) |
+
+#### Repos in organizations (e.g. a school organization)
+
+A fine-grained token belongs to exactly one owner, either you or one organization, so it cannot see
+your own private repos and an organization's private repos at the same time. To see both, use a
+classic token instead:
+
+- **Direct link: [Create a classic token with the right scopes](https://github.com/settings/tokens/new?scopes=repo,read:org&description=issuetime)**
+  (`repo` and `read:org` are already ticked; pick an expiration and click *Generate token*)
+- If the organization uses SAML single sign-on, click *Configure SSO* next to the token and authorize it for the organization.
+
+Your organizations then show up as buttons on your repo list.
 
 ### 3. Run
 
@@ -94,6 +107,8 @@ Dockerfile              Node builds the frontend → Go builds the binary → Al
 |---|---|---|
 | GET | `/api/users/{user}/repos` | repos |
 | GET | `/api/search/repos?q=...` | search all of GitHub (first 50 hits) |
+| GET | `/api/orgs` | organizations of the token owner |
+| GET | `/api/orgs/{org}/repos` | repos of an organization |
 | GET | `/api/repos/{owner}/{repo}/issues?state=open\|closed\|all` | issues and pull requests |
 | GET | `/api/timer` | running timer or `null` |
 | POST | `/api/timer/start` | `{owner, repo, issue_number, issue_title}` |

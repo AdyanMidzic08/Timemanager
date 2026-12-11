@@ -34,6 +34,27 @@ func (s *server) listRepos(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, repos)
 }
 
+func (s *server) listOrgs(w http.ResponseWriter, r *http.Request) {
+	orgs, err := s.gh.Orgs(r.Context())
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	if orgs == nil {
+		orgs = []string{} // JSON [] instead of null
+	}
+	writeJSON(w, http.StatusOK, orgs)
+}
+
+func (s *server) listOrgRepos(w http.ResponseWriter, r *http.Request) {
+	repos, err := s.gh.OrgRepos(r.Context(), r.PathValue("org"))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, repos)
+}
+
 func (s *server) searchRepos(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" || len(q) > 256 {

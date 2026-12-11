@@ -101,6 +101,30 @@ func (c *Client) Repos(ctx context.Context, user string) ([]Repo, error) {
 	return getAll[Repo](ctx, c, path)
 }
 
+// Orgs lists the organizations of the token's owner, including private
+// memberships, which the public /users/{user}/orgs endpoint hides.
+func (c *Client) Orgs(ctx context.Context) ([]string, error) {
+	if c.token == "" {
+		return nil, nil
+	}
+	var orgs []struct {
+		Login string `json:"login"`
+	}
+	if err := c.get(ctx, "/user/orgs?per_page=100", &orgs); err != nil {
+		return nil, err
+	}
+	logins := make([]string, len(orgs))
+	for i, o := range orgs {
+		logins[i] = o.Login
+	}
+	return logins, nil
+}
+
+// OrgRepos lists an organization's repos the token can see.
+func (c *Client) OrgRepos(ctx context.Context, org string) ([]Repo, error) {
+	return getAll[Repo](ctx, c, "/orgs/"+url.PathEscape(org)+"/repos?sort=updated")
+}
+
 // SearchRepos searches all of GitHub, best matches first.
 // shortcut: only the first 50 hits, add paging if anyone needs more.
 func (c *Client) SearchRepos(ctx context.Context, q string) ([]Repo, error) {

@@ -61,6 +61,7 @@ type Repo struct {
 	Description     string `json:"description"`
 	OpenIssuesCount int    `json:"open_issues_count"`
 	Private         bool   `json:"private"`
+	Fork            bool   `json:"fork"`
 	HTMLURL         string `json:"html_url"`
 	Owner           struct {
 		Login string `json:"login"`
@@ -98,6 +99,16 @@ func (c *Client) Repos(ctx context.Context, user string) ([]Repo, error) {
 		}
 	}
 	return getAll[Repo](ctx, c, path)
+}
+
+// SearchRepos searches all of GitHub, best matches first.
+// shortcut: only the first 50 hits, add paging if anyone needs more.
+func (c *Client) SearchRepos(ctx context.Context, q string) ([]Repo, error) {
+	var res struct {
+		Items []Repo `json:"items"`
+	}
+	err := c.get(ctx, "/search/repositories?per_page=50&q="+url.QueryEscape(q), &res)
+	return res.Items, err
 }
 
 // Issues lists issues and pull requests. state: open, closed or all.

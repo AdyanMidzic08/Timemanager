@@ -4,6 +4,7 @@ export interface Repo {
   description: string | null
   open_issues_count: number
   private: boolean
+  fork: boolean
   html_url: string
   owner: { login: string }
 }

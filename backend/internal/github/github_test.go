@@ -73,3 +73,19 @@ func TestPutFilePassesErrors(t *testing.T) {
 		t.Errorf("err = %v, want 403 *Error", err)
 	}
 }
+
+func TestSearchRepos(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/search/repositories" || r.URL.Query().Get("q") != "vue timer" {
+			t.Errorf("got %s", r.URL)
+		}
+		w.Write([]byte(`{"items":[{"full_name":"a/b","fork":true}]}`))
+	}))
+	defer srv.Close()
+	c := New("")
+	c.base = srv.URL
+	repos, err := c.SearchRepos(context.Background(), "vue timer")
+	if err != nil || len(repos) != 1 || repos[0].FullName != "a/b" || !repos[0].Fork {
+		t.Fatalf("repos = %+v, err = %v", repos, err)
+	}
+}

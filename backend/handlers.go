@@ -34,6 +34,20 @@ func (s *server) listRepos(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, repos)
 }
 
+func (s *server) searchRepos(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if q == "" || len(q) > 256 {
+		writeErr(w, badRequest("Suchbegriff fehlt oder ist zu lang"))
+		return
+	}
+	repos, err := s.gh.SearchRepos(r.Context(), q)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, repos)
+}
+
 func (s *server) listIssues(w http.ResponseWriter, r *http.Request) {
 	state := r.URL.Query().Get("state")
 	if state != "open" && state != "closed" && state != "all" {

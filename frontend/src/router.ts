@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-// Tiny hash router: #/u/<user>, #/r/<owner>/<repo>, #/r/<owner>/<repo>/stats
+// Tiny hash router: #/u/<user>, #/s/<query>, #/r/<owner>/<repo>, #/r/<owner>/<repo>/stats
 export const route = ref(parse())
 window.addEventListener('hashchange', () => (route.value = parse()))
 

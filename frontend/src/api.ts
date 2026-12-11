@@ -47,3 +47,14 @@ export function hm(totalSeconds: number, seconds = false): string {
   const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0')
   return seconds ? `${h}:${m}:${String(s % 60).padStart(2, '0')}` : `${h}:${m}`
 }
+
+export interface Report {
+  owner: string
+  repo: string
+  from: string
+  to: string
+  seconds: number
+  issues: { number: number; title: string; state: string; url: string; sessions: number; seconds: number }[]
+  days: { date: string; seconds: number }[]
+  sessions: { id: number; issue_number: number; issue_title: string; start: string; end: string; seconds: number; note: string }[]
+}

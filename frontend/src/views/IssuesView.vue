@@ -27,7 +27,8 @@ async function load() {
 <template>
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <h2 class="text-xl font-semibold">{{ owner }}/{{ repo }}</h2>
-    <select v-model="state" aria-label="Status-Filter" class="ml-auto rounded border border-slate-300 px-2 py-1">
+    <a :href="`#/r/${owner}/${repo}/stats`" class="ml-auto rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Übersicht &amp; Export</a>
+    <select v-model="state" aria-label="Status-Filter" class="rounded border border-slate-300 px-2 py-1">
       <option value="open">Offen</option>
       <option value="closed">Geschlossen</option>
       <option value="all">Alle</option>

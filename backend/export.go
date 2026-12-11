@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
 
 	"issuetime/internal/report"
@@ -34,4 +36,45 @@ func (s *server) stats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, rep)
+}
+
+// Only plain relative paths like docs/zeitnachweis.md: no "..", no leading "/".
+var validPath = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._/-]*$`)
+
+func (s *server) commitReport(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Path string `json:"path"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		writeErr(w, err)
+		return
+	}
+	path := strings.TrimSpace(in.Path)
+	if path == "" {
+		path = s.reportPath
+	}
+	if !validPath.MatchString(path) || strings.Contains(path, "..") || strings.Contains(path, "//") {
+		writeErr(w, badRequest("ungültiger Pfad (z. B. docs/zeitnachweis.md)"))
+		return
+	}
+	if !s.gh.HasToken() {
+		writeErr(w, badRequest("GITHUB_TOKEN fehlt in .env: ohne Token kann nichts committet werden"))
+		return
+	}
+
+	owner, repo := r.PathValue("owner"), r.PathValue("repo")
+	rep, err := s.buildReport(r.Context(), owner, repo)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	commitURL, err := s.gh.PutFile(r.Context(), owner, repo, path, "docs: update time report", []byte(report.Markdown(rep)))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{
+		"commit_url": commitURL,
+		"file_url":   "https://github.com/" + owner + "/" + repo + "/blob/HEAD/" + path,
+	})
 }

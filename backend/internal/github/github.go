@@ -52,6 +52,8 @@ func New(token string) *Client {
 	}
 }
 
+func (c *Client) HasToken() bool { return c.token != "" }
+
 type Repo struct {
 	Name            string `json:"name"`
 	FullName        string `json:"full_name"`

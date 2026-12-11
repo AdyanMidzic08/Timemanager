@@ -26,6 +26,24 @@ const maxDay = computed(() => Math.max(1, ...(report.value?.days.map((d) => d.se
 const day = (iso: string) => iso.slice(0, 10)
 const clock = (iso: string) => iso.slice(11, 16)
 
+// --- export ---
+const reportPath = ref('docs/zeitnachweis.md')
+const exporting = ref(false)
+const exported = ref<{ commit_url: string; file_url: string } | null>(null)
+
+async function exportReport() {
+  exporting.value = true
+  exported.value = null
+  error.value = ''
+  try {
+    exported.value = await api(base + '/report', { method: 'POST', body: JSON.stringify({ path: reportPath.value }) })
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    exporting.value = false
+  }
+}
+
 // --- manual correction ---
 type Session = Report['sessions'][number]
 const editing = ref<{ id: number; start: string; end: string; note: string } | null>(null)
@@ -80,6 +98,21 @@ async function remove(s: Session) {
     <p class="mb-6 text-3xl font-bold tabular-nums">{{ hm(report.seconds) }} h
       <span class="text-base font-normal text-slate-500">gesamt, {{ report.sessions.length }} Sessions</span>
     </p>
+
+    <section class="mb-8 rounded border border-slate-200 bg-white p-4">
+      <h3 class="mb-2 font-semibold">Zeitnachweis</h3>
+      <form class="flex flex-wrap items-center gap-2" @submit.prevent="exportReport">
+        <label for="path" class="text-sm">Pfad im Repo</label>
+        <input id="path" v-model="reportPath" class="flex-1 rounded border border-slate-300 px-2 py-1 font-mono text-sm" />
+        <button :disabled="exporting" class="rounded bg-slate-900 px-3 py-1 text-white disabled:opacity-50">
+          {{ exporting ? 'Committe…' : 'Zeitnachweis ins Repo schreiben' }}
+        </button>
+      </form>
+      <p v-if="exported" class="mt-2 text-sm text-emerald-700">
+        Committet: <a :href="exported.file_url" target="_blank" class="underline">Datei ansehen</a> ·
+        <a :href="exported.commit_url" target="_blank" class="underline">Commit</a>
+      </p>
+    </section>
 
     <section class="mb-8">
       <h3 class="mb-2 font-semibold">Pro Issue</h3>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { api, enc, hm, type Report } from '../api'
+import { api, enc, hm, ref as issueRef, type Report } from '../api'
 import { running } from '../timer'
 
 const props = defineProps<{ owner: string; repo: string }>()
@@ -116,15 +116,15 @@ async function remove(s: Session) {
     </section>
 
     <section class="mb-8">
-      <h3 class="mb-2 font-semibold">Pro Issue</h3>
+      <h3 class="mb-2 font-semibold">Pro Issue/PR</h3>
       <table class="w-full rounded border border-slate-200 bg-white text-sm">
         <thead class="bg-slate-100 text-left"><tr>
-          <th class="p-2">#</th><th class="p-2">Titel</th><th class="p-2">Status</th>
+          <th class="p-2">Nr.</th><th class="p-2">Titel</th><th class="p-2">Status</th>
           <th class="p-2 text-right">Sessions</th><th class="p-2 text-right">Zeit</th>
         </tr></thead>
         <tbody>
           <tr v-for="i in report.issues" :key="i.number" class="border-t">
-            <td class="p-2">{{ i.number }}</td>
+            <td class="whitespace-nowrap p-2">{{ issueRef(i.number, i.pr) }}</td>
             <td class="p-2"><a :href="i.url" target="_blank" class="hover:underline">{{ i.title }}</a></td>
             <td class="p-2">{{ i.state }}</td>
             <td class="p-2 text-right">{{ i.sessions }}</td>
@@ -150,7 +150,7 @@ async function remove(s: Session) {
       <table class="w-full rounded border border-slate-200 bg-white text-sm">
         <thead class="bg-slate-100 text-left"><tr>
           <th class="p-2">Datum</th><th class="p-2">Start</th><th class="p-2">Ende</th>
-          <th class="p-2 text-right">Dauer</th><th class="p-2">Issue</th><th class="p-2">Notiz</th><th></th>
+          <th class="p-2 text-right">Dauer</th><th class="p-2">Issue/PR</th><th class="p-2">Notiz</th><th></th>
         </tr></thead>
         <tbody>
           <template v-for="s in report.sessions" :key="s.id">
@@ -170,7 +170,7 @@ async function remove(s: Session) {
               <td class="p-2 tabular-nums">{{ clock(s.start) }}</td>
               <td class="p-2 tabular-nums">{{ clock(s.end) }}</td>
               <td class="p-2 text-right tabular-nums">{{ hm(s.seconds) }}</td>
-              <td class="p-2">#{{ s.issue_number }}</td>
+              <td class="whitespace-nowrap p-2">{{ issueRef(s.issue_number, s.pr) }}</td>
               <td class="p-2">{{ s.note }}</td>
               <td class="whitespace-nowrap p-2 text-right">
                 <button class="text-slate-600 hover:underline" @click="edit(s)">Bearbeiten</button>

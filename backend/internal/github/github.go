@@ -79,8 +79,10 @@ type Issue struct {
 	Assignee *struct {
 		Login string `json:"login"`
 	} `json:"assignee"`
-	// Set only for pull requests, which the issues endpoint also returns.
+	// GitHub returns pull requests from the issues endpoint too; they carry a
+	// pull_request object. IsPR is derived from it for the frontend.
 	PullRequest *json.RawMessage `json:"pull_request,omitempty"`
+	IsPR        bool             `json:"is_pr"`
 }
 
 // Repos lists the user's repos. If the token belongs to that user, private
@@ -98,20 +100,15 @@ func (c *Client) Repos(ctx context.Context, user string) ([]Repo, error) {
 	return getAll[Repo](ctx, c, path)
 }
 
-// Issues lists issues (without pull requests). state: open, closed or all.
+// Issues lists issues and pull requests. state: open, closed or all.
 func (c *Client) Issues(ctx context.Context, owner, repo, state string) ([]Issue, error) {
 	all, err := getAll[Issue](ctx, c, fmt.Sprintf("/repos/%s/%s/issues?state=%s",
 		url.PathEscape(owner), url.PathEscape(repo), url.QueryEscape(state)))
-	if err != nil {
-		return nil, err
+	// range gives a copy of each element, so we index to change the original.
+	for i := range all {
+		all[i].IsPR = all[i].PullRequest != nil
 	}
-	issues := all[:0]
-	for _, i := range all {
-		if i.PullRequest == nil {
-			issues = append(issues, i)
-		}
-	}
-	return issues, nil
+	return all, err
 }
 
 // PutFile creates or updates a file via the Contents API and returns the commit URL.

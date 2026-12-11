@@ -13,11 +13,13 @@ import (
 // IssueInfo is what the report needs to know about an issue from GitHub.
 type IssueInfo struct {
 	Title, State, URL string
+	PR                bool
 }
 
 type Session struct {
 	ID      int64     `json:"id"`
 	Issue   int       `json:"issue_number"`
+	PR      bool      `json:"pr"`
 	Title   string    `json:"issue_title"`
 	Start   time.Time `json:"start"`
 	End     time.Time `json:"end"`
@@ -27,6 +29,7 @@ type Session struct {
 
 type IssueSum struct {
 	Number   int    `json:"number"`
+	PR       bool   `json:"pr"`
 	Title    string `json:"title"`
 	State    string `json:"state"`
 	URL      string `json:"url"`
@@ -75,7 +78,7 @@ func Build(owner, repo string, entries []store.Entry, issues map[int]IssueInfo, 
 				info = IssueInfo{Title: e.IssueTitle, State: "unbekannt",
 					URL: fmt.Sprintf("https://github.com/%s/%s/issues/%d", owner, repo, e.IssueNumber)}
 			}
-			sum = &IssueSum{Number: e.IssueNumber, Title: info.Title, State: info.State, URL: info.URL}
+			sum = &IssueSum{Number: e.IssueNumber, PR: info.PR, Title: info.Title, State: info.State, URL: info.URL}
 			byIssue[e.IssueNumber] = sum
 		}
 		sum.Sessions++
@@ -93,7 +96,7 @@ func Build(owner, repo string, entries []store.Entry, issues map[int]IssueInfo, 
 			cur = next
 		}
 
-		r.Sessions = append(r.Sessions, Session{ID: e.ID, Issue: e.IssueNumber, Title: sum.Title,
+		r.Sessions = append(r.Sessions, Session{ID: e.ID, Issue: e.IssueNumber, PR: sum.PR, Title: sum.Title,
 			Start: start, End: end, Seconds: secs, Note: e.Note})
 		if r.From.IsZero() || start.Before(r.From) {
 			r.From = start
@@ -113,6 +116,14 @@ func Build(owner, repo string, entries []store.Entry, issues map[int]IssueInfo, 
 	sort.Slice(r.Days, func(i, j int) bool { return r.Days[i].Date < r.Days[j].Date })
 	sort.SliceStable(r.Sessions, func(i, j int) bool { return r.Sessions[i].Start.Before(r.Sessions[j].Start) })
 	return r
+}
+
+// Ref is "#12" for an issue and "PR #12" for a pull request.
+func Ref(number int, pr bool) string {
+	if pr {
+		return fmt.Sprintf("PR #%d", number)
+	}
+	return fmt.Sprintf("#%d", number)
 }
 
 // HM formats seconds as hh:mm, rounded to the nearest minute.

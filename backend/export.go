@@ -23,7 +23,7 @@ func (s *server) buildReport(ctx context.Context, owner, repo string) (report.Re
 		log.Println("report: issues unavailable, using stored titles:", err)
 	} else {
 		for _, i := range issues {
-			infos[i.Number] = report.IssueInfo{Title: i.Title, State: i.State, URL: i.HTMLURL}
+			infos[i.Number] = report.IssueInfo{Title: i.Title, State: i.State, URL: i.HTMLURL, PR: i.IsPR}
 		}
 	}
 	return report.Build(owner, repo, entries, infos, s.loc, time.Now()), nil

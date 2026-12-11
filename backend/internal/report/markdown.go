@@ -28,12 +28,12 @@ func Markdown(r Report) string {
 	p("| Gesamtzeit | **%s** |", HM(r.Seconds))
 
 	p("")
-	p("## Zeit pro Issue")
+	p("## Zeit pro Issue/PR")
 	p("")
-	p("| # | Titel | Status | Sessions | Zeit |")
-	p("|---:|---|---|---:|---:|")
+	p("| Nr. | Titel | Status | Sessions | Zeit |")
+	p("|---|---|---|---:|---:|")
 	for _, i := range r.Issues {
-		p("| %d | [%s](%s) | %s | %d | %s |", i.Number, cell(i.Title), i.URL, StateDE(i.State), i.Sessions, HM(i.Seconds))
+		p("| %s | [%s](%s) | %s | %d | %s |", Ref(i.Number, i.PR), cell(i.Title), i.URL, StateDE(i.State), i.Sessions, HM(i.Seconds))
 	}
 	p("| | **Summe** | | **%d** | **%s** |", len(r.Sessions), HM(r.Seconds))
 
@@ -50,11 +50,11 @@ func Markdown(r Report) string {
 	p("")
 	p("## Alle Sessions")
 	p("")
-	p("| Datum | Start | Ende | Dauer | Issue | Notiz |")
+	p("| Datum | Start | Ende | Dauer | Issue/PR | Notiz |")
 	p("|---|---|---|---:|---|---|")
 	for _, s := range r.Sessions {
-		p("| %s | %s | %s | %s | #%d %s | %s |", s.Start.Format(dateFmt), s.Start.Format(clockFmt),
-			s.End.Format(clockFmt), HM(s.Seconds), s.Issue, cell(s.Title), cell(s.Note))
+		p("| %s | %s | %s | %s | %s %s | %s |", s.Start.Format(dateFmt), s.Start.Format(clockFmt),
+			s.End.Format(clockFmt), HM(s.Seconds), Ref(s.Issue, s.PR), cell(s.Title), cell(s.Note))
 	}
 
 	p("")

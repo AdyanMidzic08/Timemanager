@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { api, enc, type Issue } from '../api'
 import { running, startTimer, stopTimer } from '../timer'
 
 const props = defineProps<{ owner: string; repo: string }>()
 const state = ref<'open' | 'closed' | 'all'>('open')
+const kind = ref<'all' | 'issues' | 'prs'>('all')
 const issues = ref<Issue[] | null>(null)
+const shown = computed(() =>
+  issues.value?.filter((i) => kind.value === 'all' || i.is_pr === (kind.value === 'prs')),
+)
 const error = ref('')
 
 watch(state, load, { immediate: true })
@@ -28,6 +32,11 @@ async function load() {
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <h2 class="text-xl font-semibold">{{ owner }}/{{ repo }}</h2>
     <a :href="`#/r/${owner}/${repo}/stats`" class="ml-auto rounded border border-slate-300 px-3 py-1 hover:bg-slate-100">Übersicht &amp; Export</a>
+    <select v-model="kind" aria-label="Typ-Filter" class="rounded border border-slate-300 px-2 py-1">
+      <option value="all">Issues &amp; PRs</option>
+      <option value="issues">Nur Issues</option>
+      <option value="prs">Nur PRs</option>
+    </select>
     <select v-model="state" aria-label="Status-Filter" class="rounded border border-slate-300 px-2 py-1">
       <option value="open">Offen</option>
       <option value="closed">Geschlossen</option>
@@ -35,14 +44,15 @@ async function load() {
     </select>
   </div>
   <p v-if="error" class="text-red-600">{{ error }}</p>
-  <p v-else-if="!issues">Lade…</p>
-  <p v-else-if="!issues.length">Keine Issues.</p>
+  <p v-else-if="!shown">Lade…</p>
+  <p v-else-if="!shown.length">Nichts gefunden.</p>
   <ul v-else class="divide-y rounded border border-slate-200 bg-white">
-    <li v-for="i in issues" :key="i.number" class="flex items-center gap-3 px-4 py-3">
+    <li v-for="i in shown" :key="i.number" class="flex items-center gap-3 px-4 py-3">
       <div class="flex-1">
         <a :href="i.html_url" target="_blank" class="font-medium hover:underline">
           <span class="text-slate-500">#{{ i.number }}</span> {{ i.title }}
         </a>
+        <span v-if="i.is_pr" class="ml-2 rounded bg-sky-100 px-1.5 text-xs text-sky-800">PR</span>
         <span v-if="i.state === 'closed'" class="ml-2 rounded bg-purple-100 px-1.5 text-xs text-purple-800">geschlossen</span>
         <div class="mt-1 flex flex-wrap gap-1 text-xs">
           <span v-for="l in i.labels" :key="l.name" class="rounded px-1.5"

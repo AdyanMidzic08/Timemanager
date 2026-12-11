@@ -43,11 +43,11 @@ func PDF(r Report) ([]byte, error) {
 	t.row(false, "", "Erstellt am", r.Created.Format(dateFmt+" "+clockFmt))
 	t.row(true, "", "Gesamtzeit", HM(r.Seconds))
 
-	heading(pdf, tr, "Zeit pro Issue")
-	t.cols([]float64{14, 92, 26, 22, 26}, "RLLRR")
-	t.header("#", "Titel", "Status", "Sessions", "Zeit")
+	heading(pdf, tr, "Zeit pro Issue/PR")
+	t.cols([]float64{20, 86, 26, 22, 26}, "LLLRR")
+	t.header("Nr.", "Titel", "Status", "Sessions", "Zeit")
 	for _, i := range r.Issues {
-		t.row(false, i.URL, fmt.Sprint(i.Number), i.Title, StateDE(i.State), fmt.Sprint(i.Sessions), HM(i.Seconds))
+		t.row(false, i.URL, Ref(i.Number, i.PR), i.Title, StateDE(i.State), fmt.Sprint(i.Sessions), HM(i.Seconds))
 	}
 	t.row(true, "", "", "Summe", "", fmt.Sprint(len(r.Sessions)), HM(r.Seconds))
 
@@ -61,10 +61,10 @@ func PDF(r Report) ([]byte, error) {
 
 	heading(pdf, tr, "Alle Sessions")
 	t.cols([]float64{22, 14, 14, 16, 50, 64}, "LLLRLL")
-	t.header("Datum", "Start", "Ende", "Dauer", "Issue", "Notiz")
+	t.header("Datum", "Start", "Ende", "Dauer", "Issue/PR", "Notiz")
 	for _, s := range r.Sessions {
 		t.row(false, "", s.Start.Format(dateFmt), s.Start.Format(clockFmt), s.End.Format(clockFmt),
-			HM(s.Seconds), fmt.Sprintf("#%d %s", s.Issue, s.Title), s.Note)
+			HM(s.Seconds), Ref(s.Issue, s.PR)+" "+s.Title, s.Note)
 	}
 
 	pdf.Ln(4)

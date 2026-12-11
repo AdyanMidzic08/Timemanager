@@ -15,6 +15,7 @@ export interface Issue {
   html_url: string
   labels: { name: string; color: string }[]
   assignee: { login: string } | null
+  is_pr: boolean
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -26,6 +27,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new Error(data?.error ?? res.statusText)
   return data as T
 }
+
+/** "#12" for an issue, "PR #12" for a pull request. */
+export const ref = (n: number, pr: boolean) => (pr ? `PR #${n}` : `#${n}`)
 
 export const enc = encodeURIComponent
 
@@ -54,7 +58,7 @@ export interface Report {
   from: string
   to: string
   seconds: number
-  issues: { number: number; title: string; state: string; url: string; sessions: number; seconds: number }[]
+  issues: { number: number; pr: boolean; title: string; state: string; url: string; sessions: number; seconds: number }[]
   days: { date: string; seconds: number }[]
-  sessions: { id: number; issue_number: number; issue_title: string; start: string; end: string; seconds: number; note: string }[]
+  sessions: { id: number; issue_number: number; pr: boolean; issue_title: string; start: string; end: string; seconds: number; note: string }[]
 }

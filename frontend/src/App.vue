@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-
-const status = ref('…')
-
-onMounted(async () => {
-  const res = await fetch('/api/health')
-  status.value = (await res.json()).message ?? 'Backend nicht erreichbar'
-})
+import { route } from './router'
+import UserView from './views/UserView.vue'
+import ReposView from './views/ReposView.vue'
+import IssuesView from './views/IssuesView.vue'
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl p-8">
-    <h1 class="text-3xl font-bold">issuetime</h1>
-    <p class="mt-2 text-slate-600">{{ status }}</p>
+  <main class="mx-auto max-w-4xl p-6">
+    <h1 class="mb-6 text-2xl font-bold"><a href="#/">issuetime</a></h1>
+    <ReposView v-if="route[0] === 'u' && route[1]" :user="route[1]" :key="route[1]" />
+    <IssuesView
+      v-else-if="route[0] === 'r' && route[2]"
+      :owner="route[1]!"
+      :repo="route[2]"
+      :key="route[1] + '/' + route[2]"
+    />
+    <UserView v-else />
   </main>
 </template>

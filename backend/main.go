@@ -2,14 +2,24 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"net/http"
 	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"issuetime/internal/github"
 )
+
+// server bundles the dependencies every handler needs. Handlers are methods
+// on it, so there are no global variables.
+type server struct {
+	db         *pgxpool.Pool
+	gh         *github.Client
+	loc        *time.Location
+	reportPath string
+}
 
 func main() {
 	// A pool (instead of a single connection) is safe to share between all
@@ -20,29 +30,35 @@ func main() {
 	}
 	defer db.Close()
 
-	mux := http.NewServeMux()
-	// Since Go 1.22 the pattern may start with the HTTP method.
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		if err := db.Ping(ctx); err != nil {
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "db down", "error": err.Error()})
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "message": "Hello World from issuetime"})
-	})
-	// Everything that is not /api/... is the built Vue app.
-	mux.Handle("/", http.FileServer(http.Dir(envOr("STATIC_DIR", "./static"))))
+	loc, err := time.LoadLocation(envOr("TZ", "Europe/Vienna"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if os.Getenv("GITHUB_TOKEN") == "" {
+		log.Println("warning: GITHUB_TOKEN not set, only public data and 60 requests/hour")
+	}
+	s := &server{
+		db:         db,
+		gh:         github.New(os.Getenv("GITHUB_TOKEN")),
+		loc:        loc,
+		reportPath: envOr("REPORT_PATH", "docs/zeitnachweis.md"),
+	}
 
 	addr := ":" + envOr("PORT", "8080")
 	log.Println("listening on", addr)
-	log.Fatal(http.ListenAndServe(addr, mux))
+	log.Fatal(http.ListenAndServe(addr, s.routes(envOr("STATIC_DIR", "./static"))))
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+func (s *server) routes(staticDir string) http.Handler {
+	mux := http.NewServeMux()
+	// Since Go 1.22 a pattern may start with the HTTP method and contain
+	// {wildcards}, read in the handler with r.PathValue("name").
+	mux.HandleFunc("GET /api/health", s.health)
+	mux.HandleFunc("GET /api/users/{user}/repos", s.listRepos)
+	mux.HandleFunc("GET /api/repos/{owner}/{repo}/issues", s.listIssues)
+	// Everything that is not /api/... is the built Vue app.
+	mux.Handle("/", http.FileServer(http.Dir(staticDir)))
+	return mux
 }
 
 func mustEnv(key string) string {
